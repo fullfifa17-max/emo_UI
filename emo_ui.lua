@@ -779,16 +779,15 @@ function UI.Window(opts)
                         if hd then st.hld["_kb_"..e.key] = true
                         elseif st.hld["_kb_"..e.key] then
                             if isB then st.kbind=nil
-                            else st.kbind=e.key; st._kbSawNone=false end
+                            else st.kbind=e.key; st._kbSawNone=0 end
                             st.hld["_kb_"..e.key]=false
                         end
                     else st.hld["_kb_"..e.key]=false end
                     if isB then
                         local curKey = dx9.GetKey()
-                        if curKey == "[None]" then
-                            if not st._kbSawNone then st._kbSawNone = 0 end
-                            st._kbSawNone = st._kbSawNone + 1
-                        elseif st._kbSawNone and st._kbSawNone >= 3 and curKey ~= "[LBUTTON]" and curKey ~= "[RBUTTON]" and curKey ~= "[MBUTTON]" then
+                        if curKey == "[None]" or curKey == "[LBUTTON]" or curKey == "[RBUTTON]" or curKey == "[MBUTTON]" then
+                            st._kbSawNone = (st._kbSawNone or 0) + 1
+                        elseif (st._kbSawNone or 0) >= 3 then
                             if curKey == "[ESCAPE]" then st.vals[e.key]="[NONE]"
                             else st.vals[e.key]=curKey end
                             st.kbind=nil
