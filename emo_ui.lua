@@ -779,20 +779,18 @@ function UI.Window(opts)
                         if hd then st.hld["_kb_"..e.key] = true
                         elseif st.hld["_kb_"..e.key] then
                             if isB then st.kbind=nil
-                            else st.kbind=e.key; st._kbWait=2 end
+                            else st.kbind=e.key; st._kbSawNone=false end
                             st.hld["_kb_"..e.key]=false
                         end
                     else st.hld["_kb_"..e.key]=false end
                     if isB then
-                        if st._kbWait and st._kbWait > 0 then
-                            st._kbWait = st._kbWait - 1
-                        else
-                            local curKey = dx9.GetKey()
-                            if curKey ~= "[None]" then
-                                if curKey == "[ESCAPE]" then st.vals[e.key]="[NONE]"
-                                else st.vals[e.key]=curKey end
-                                st.kbind=nil
-                            end
+                        local curKey = dx9.GetKey()
+                        if curKey == "[None]" then
+                            st._kbSawNone = true
+                        elseif st._kbSawNone then
+                            if curKey == "[ESCAPE]" then st.vals[e.key]="[NONE]"
+                            else st.vals[e.key]=curKey end
+                            st.kbind=nil
                         end
                     end
                     ey=ey+T.elemH
