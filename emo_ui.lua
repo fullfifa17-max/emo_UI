@@ -454,11 +454,10 @@ function UI.Window(opts)
     function W:Vis() return st.vis end
 
     function W:Draw()
-        local keys = dx9.GetKeys()
+        local curKey = dx9.GetKey()
         local activeKey = (opts.ToggleKeyBind and st.vals[opts.ToggleKeyBind]) or tkey
         if activeKey == "[NONE]" then activeKey = tkey end
-        local kf = false
-        for _,k in ipairs(keys) do if k==activeKey then kf=true; break end end
+        local kf = curKey == activeKey
         if kf and not st.kw then st.vis = not st.vis end
         st.kw = kf
 
@@ -788,13 +787,11 @@ function UI.Window(opts)
                         if st._kbWait and st._kbWait > 0 then
                             st._kbWait = st._kbWait - 1
                         else
-                            local ignore = {["[MENU]"]=1,["[LMENU]"]=1,["[RMENU]"]=1,["[CONTROL]"]=1,["[LCONTROL]"]=1,["[RCONTROL]"]=1,["[SHIFT]"]=1,["[LSHIFT]"]=1,["[RSHIFT]"]=1,["[LBUTTON]"]=1,["[RBUTTON]"]=1,["[MBUTTON]"]=1}
-                            for _,k in ipairs(keys) do
-                                if not ignore[k] then
-                                    if k=="[ESCAPE]" then st.vals[e.key]="[NONE]"
-                                    else st.vals[e.key]=k end
-                                    st.kbind=nil; break
-                                end
+                            local curKey = dx9.GetKey()
+                            if curKey ~= "[None]" then
+                                if curKey == "[ESCAPE]" then st.vals[e.key]="[NONE]"
+                                else st.vals[e.key]=curKey end
+                                st.kbind=nil
                             end
                         end
                     end
