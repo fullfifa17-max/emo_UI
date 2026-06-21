@@ -455,8 +455,10 @@ function UI.Window(opts)
 
     function W:Draw()
         local keys = dx9.GetKeys()
+        local activeKey = (opts.ToggleKeyBind and st.vals[opts.ToggleKeyBind]) or tkey
+        if activeKey == "[NONE]" then activeKey = tkey end
         local kf = false
-        for _,k in ipairs(keys) do if k==tkey then kf=true; break end end
+        for _,k in ipairs(keys) do if k==activeKey then kf=true; break end end
         if kf and not st.kw then st.vis = not st.vis end
         st.kw = kf
 
@@ -777,16 +779,22 @@ function UI.Window(opts)
                     if ht(mx.x,mx.y,kbx,kby,kbw,kbh) and not st.drop and not st.cpick then
                         if hd then st.hld["_kb_"..e.key] = true
                         elseif st.hld["_kb_"..e.key] then
-                            if isB then st.kbind=nil else st.kbind=e.key end
+                            if isB then st.kbind=nil
+                            else st.kbind=e.key; st._kbWait=2 end
                             st.hld["_kb_"..e.key]=false
                         end
                     else st.hld["_kb_"..e.key]=false end
                     if isB then
-                        for _,k in ipairs(keys) do
-                            if k~="[MENU]" and k~="[LMENU]" and k~="[RMENU]" and k~="[CONTROL]" and k~="[LCONTROL]" and k~="[RCONTROL]" then
-                                if k=="[ESCAPE]" then st.vals[e.key]="[NONE]"
-                                else st.vals[e.key]=k end
-                                st.kbind=nil; break
+                        if st._kbWait and st._kbWait > 0 then
+                            st._kbWait = st._kbWait - 1
+                        else
+                            local ignore = {["[MENU]"]=1,["[LMENU]"]=1,["[RMENU]"]=1,["[CONTROL]"]=1,["[LCONTROL]"]=1,["[RCONTROL]"]=1,["[SHIFT]"]=1,["[LSHIFT]"]=1,["[RSHIFT]"]=1,["[LBUTTON]"]=1,["[RBUTTON]"]=1,["[MBUTTON]"]=1}
+                            for _,k in ipairs(keys) do
+                                if not ignore[k] then
+                                    if k=="[ESCAPE]" then st.vals[e.key]="[NONE]"
+                                    else st.vals[e.key]=k end
+                                    st.kbind=nil; break
+                                end
                             end
                         end
                     end
