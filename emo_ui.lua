@@ -363,12 +363,18 @@ function UI.Window(opts)
     local tkey = opts.ToggleKey or "[INSERT]"
     local ww = opts.Width or 620
     local wh = opts.Height or 480
+    local minW = opts.MinWidth or 400
+    local minH = opts.MinHeight or 300
+    local maxW = opts.MaxWidth or 1200
+    local maxH = opts.MaxHeight or 900
 
     if not _G.EMO_ST[id] then
         local s = dx9.size()
         _G.EMO_ST[id] = {
             x=floor(s.width/2-ww/2), y=floor(s.height/2-wh/2),
+            w=ww, h=wh,
             vis=true, dr=false, dox=0, doy=0,
+            rsz=false, rox=0, roy=0,
             tab=nil, drop=nil, cpick=nil, kbind=nil,
             vals={}, kw=false,
         }
@@ -381,8 +387,8 @@ function UI.Window(opts)
 
     local W = {id=id, T=T, st=st}
 
-    function W:Cat(name)
-        local c = {name=name, tabs={}}
+    function W:Cat(name, color)
+        local c = {name=name, tabs={}, color=color}
         cats[#cats+1] = c
         local O = {}
         function O:Tab(tname)
@@ -460,11 +466,34 @@ function UI.Window(opts)
         local mx = dx9.GetMouse()
         local hd = dx9.isLeftClickHeld()
         if not st.hld then st.hld = {} end
+        if not st.w then st.w = ww end
+        if not st.h then st.h = wh end
+        local ww2 = st.w
+        local wh2 = st.h
         local wx,wy = st.x, st.y
         local sw = T.sideW
         local pad = T.pad
+        local rzS = 12
 
-        if ht(mx.x,mx.y,wx,wy,ww,24) and not st.drop and not st.cpick and not st.kbind then
+        if ht(mx.x,mx.y,wx+ww2-rzS,wy+wh2-rzS,rzS,rzS) and not st.dr and not st.drop and not st.cpick and not st.kbind then
+            if hd then
+                if not st.rsz then st.rsz=true; st.rox=mx.x-(wx+ww2); st.roy=mx.y-(wy+wh2) end
+            else
+                st.rsz=false
+            end
+        elseif not hd then
+            st.rsz=false
+        end
+
+        if st.rsz then
+            local nw = mx.x - wx - st.rox
+            local nh = mx.y - wy - st.roy
+            st.w = cl(nw, minW, maxW)
+            st.h = cl(nh, minH, maxH)
+            ww2 = st.w; wh2 = st.h
+        end
+
+        if ht(mx.x,mx.y,wx,wy,ww2,24) and not st.rsz and not st.drop and not st.cpick and not st.kbind then
             if hd then
                 st.hld._drag = true
                 if not st.dr then st.dr=true; st.dox=mx.x-wx; st.doy=mx.y-wy end
@@ -478,25 +507,25 @@ function UI.Window(opts)
         if st.dr then st.x=mx.x-st.dox; st.y=mx.y-st.doy; wx=st.x; wy=st.y end
 
         if T.shadowOff > 0 then
-            D.shadow(wx,wy,wx+ww,wy+wh,T.shadowOff,T.shadowCol)
+            D.shadow(wx,wy,wx+ww2,wy+wh2,T.shadowOff,T.shadowCol)
         end
 
-        D.box(wx,wy,wx+ww,wy+wh,T.bg)
+        D.box(wx,wy,wx+ww2,wy+wh2,T.bg)
 
         if T.drawSidebar then
-            T.drawSidebar(D,wx,wy,sw,wh,T)
+            T.drawSidebar(D,wx,wy,sw,wh2,T)
         else
-            D.box(wx,wy,wx+sw,wy+wh,T.sidebar)
+            D.box(wx,wy,wx+sw,wy+wh2,T.sidebar)
         end
-        D.line(wx+sw,wy,wx+sw,wy+wh,T.border)
+        D.line(wx+sw,wy,wx+sw,wy+wh2,T.border)
 
         if T.drawBorder then
-            T.drawBorder(D,wx,wy,ww,wh,T)
+            T.drawBorder(D,wx,wy,ww2,wh2,T)
         else
             if T.borderW > 1 then
-                D.thickBox(wx,wy,wx+ww,wy+wh,T.border,T.borderW)
+                D.thickBox(wx,wy,wx+ww2,wy+wh2,T.border,T.borderW)
             else
-                D.outline(wx,wy,wx+ww,wy+wh,T.border)
+                D.outline(wx,wy,wx+ww2,wy+wh2,T.border)
             end
         end
 
@@ -513,13 +542,14 @@ function UI.Window(opts)
         local sy = wy + 32
         for ci=1,#cats do
             local cat = cats[ci]
-            D.text(wx+10,sy,T.catText,cat.name)
+            local catCol = cat.color or T.catText
+            D.text(wx+10,sy,catCol,cat.name)
             sy = sy + 17
             for _,tab in ipairs(cat.tabs) do
                 local isA = st.tab == tab.idx
                 local isH = ht(mx.x,mx.y,wx,sy,sw,T.tabH)
                 if isH and not isA then D.box(wx,sy,wx+sw,sy+T.tabH,T.hover) end
-                if isA then D.box(wx,sy,wx+3,sy+T.tabH,T.tabInd) end
+                if isA then D.box(wx,sy,wx+3,sy+T.tabH,cat.color or T.tabInd) end
                 D.text(wx+16,sy+4,isA and T.text or T.textDim,tab.name)
                 if isH and not st.drop and not st.cpick and not st.kbind then
                     if hd then st.hld["_tab_"..tab.idx] = true
@@ -531,19 +561,33 @@ function UI.Window(opts)
         end
 
         if T.drawFooter then
-            T.drawFooter(D,wx,wy,ww,wh,T)
+            T.drawFooter(D,wx,wy,ww2,wh2,T)
         else
-            D.text(wx+8,wy+wh-15,T.footerCol,T.footerTxt)
+            D.text(wx+8,wy+wh2-15,T.footerCol,T.footerTxt)
         end
 
-        if T.drawDecor then T.drawDecor(D,wx,wy,ww,wh,T) end
+        if T.drawDecor then T.drawDecor(D,wx,wy,ww2,wh2,T) end
+
+        local rx2 = wx+ww2
+        local ry2 = wy+wh2
+        D.line(rx2-3, ry2-10, rx2-3, ry2-3, T.border)
+        D.line(rx2-10, ry2-3, rx2-3, ry2-3, T.border)
+        D.line(rx2-6, ry2-10, rx2-6, ry2-6, T.accentDim)
+        D.line(rx2-10, ry2-6, rx2-6, ry2-6, T.accentDim)
 
         local atab = tabs[st.tab]
         if not atab then return end
 
+        local activeCatCol = T.accent
+        for _,cat in ipairs(cats) do
+            for _,tab in ipairs(cat.tabs) do
+                if tab.idx == st.tab then activeCatCol = cat.color or T.accent end
+            end
+        end
+
         local cx = wx+sw+pad
         local cy = wy+pad
-        local cw = ww-sw-pad*2
+        local cw = ww2-sw-pad*2
         local cols = T.columns
         local colW = floor(cw/cols) - floor(pad*(cols-1)/cols)
 
@@ -596,12 +640,12 @@ function UI.Window(opts)
             end
 
             if T.drawCardHead then
-                T.drawCardHead(D,cardX,cardY,colW,hH,card.name,T)
+                T.drawCardHead(D,cardX,cardY,colW,hH,card.name,T,activeCatCol)
             else
                 D.box(cardX,cardY,cardX+colW,cardY+hH,T.cardHead)
                 D.line(cardX,cardY+hH,cardX+colW,cardY+hH,T.border)
                 if T.headAccent then
-                    D.box(cardX+1,cardY+hH-T.headAccentH,cardX+colW-1,cardY+hH,T.accent)
+                    D.box(cardX+1,cardY+hH-T.headAccentH,cardX+colW-1,cardY+hH,activeCatCol)
                 end
                 D.text(cardX+pad,cardY+5,T.text,card.name)
             end
