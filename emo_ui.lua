@@ -786,8 +786,9 @@ function UI.Window(opts)
                     if isB then
                         local curKey = dx9.GetKey()
                         if curKey == "[None]" then
-                            st._kbSawNone = true
-                        elseif st._kbSawNone then
+                            if not st._kbSawNone then st._kbSawNone = 0 end
+                            st._kbSawNone = st._kbSawNone + 1
+                        elseif st._kbSawNone and st._kbSawNone >= 3 and curKey ~= "[LBUTTON]" and curKey ~= "[RBUTTON]" and curKey ~= "[MBUTTON]" then
                             if curKey == "[ESCAPE]" then st.vals[e.key]="[NONE]"
                             else st.vals[e.key]=curKey end
                             st.kbind=nil
