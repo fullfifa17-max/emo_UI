@@ -457,9 +457,17 @@ function UI.Window(opts)
         local curKey = dx9.GetKey()
         local activeKey = (opts.ToggleKeyBind and st.vals[opts.ToggleKeyBind]) or tkey
         if activeKey == "[NONE]" then activeKey = tkey end
-        local kf = curKey == activeKey
-        if kf and not st.kw then st.vis = not st.vis end
-        st.kw = kf
+        if not st._tcd then st._tcd = 0 end
+        if st._tcd > 0 then
+            st._tcd = st._tcd - 1
+        else
+            local kf = curKey == activeKey
+            if kf and not st.kw then
+                st.vis = not st.vis
+                st._tcd = 10
+            end
+            st.kw = kf
+        end
 
         self:_notifs()
         if not st.vis then return end
