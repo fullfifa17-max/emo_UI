@@ -1,5 +1,5 @@
 --[[
-    EMO UI Framework v2.1
+        EMO UI Framework v1
     Created by EMO
     Custom themeable UI engine for dx9ware (Lua 5.1.4)
     Limitless styling - 2D shapes, patterns, shadows, custom draw hooks
